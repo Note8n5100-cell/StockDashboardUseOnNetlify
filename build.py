@@ -46,7 +46,7 @@ HTML = r"""<!DOCTYPE html>
 </style>
 </head>
 <body>
-<div id="fi">加權指數盤後外資買賣超：載入中…</div>
+<div id="fi">買賣超：載入中…</div>
 <header><span>全球指數與台股即時走勢（每 15 秒更新）</span><span id="time">----/--/-- --:--:--</span></header>
 <div id="grid"></div>
 <script>
@@ -128,13 +128,14 @@ async function loadForeign() {
   try {
     const d = await (await fetch("/.netlify/functions/foreign")).json();
     if (d.error) throw new Error(d.error);
-    const v = d.foreign / 1e8;
-    const cls = v > 0 ? "up" : v < 0 ? "down" : "";
-    const label = v > 0 ? "買超" : v < 0 ? "賣超" : "持平";
-    const day = String(d.date).replace(/(\d{4})(\d{2})(\d{2})/, "$1/$2/$3");
-    el.innerHTML = `加權指數盤後外資買賣超 <small>${day}</small>　<span class="${cls}">${label} ${Math.abs(v).toFixed(2)} 億元</span>`;
+    const day = String(d.date).replace(/(\d{4})(\d{2})(\d{2})/, "$2/$3");
+    const f = (name, n) => {
+      const v = n / 1e8, cls = v > 0 ? "up" : v < 0 ? "down" : "";
+      return `${name}<span class="${cls}">${v.toFixed(2)}</span>`;
+    };
+    el.innerHTML = `買賣超 ${day}　${f("外資", d.foreign)}　${f("投信", d.trust)}　${f("自營", d.dealer)}`;
   } catch (e) {
-    el.textContent = "加權指數盤後外資買賣超：暫無資料";
+    el.textContent = "買賣超：暫無資料";
   }
 }
 loadForeign();
