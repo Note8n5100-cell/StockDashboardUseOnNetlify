@@ -18,6 +18,9 @@ HTML = r"""<!DOCTYPE html>
   :root { --up:#ff4b3e; --down:#22c55e; --flat:#bbb; }
   * { box-sizing: border-box; }
   body { margin:0; background:#000; color:#fff; font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif; }
+  #fi { position:sticky; left:0; width:100vw; padding:8px 12px; font-size:15px; font-weight:600; background:#111; border-bottom:1px solid #222; }
+  #fi small { color:#999; font-weight:400; }
+  #fi .up { color:#ff4b3e; } #fi .down { color:#22c55e; }
   header { position:sticky; left:0; width:100vw; padding:10px 12px; display:flex; justify-content:space-between; font-size:13px; color:#999; }
   #grid { display:grid; grid-template-columns:repeat(5,minmax(160px,1fr)); min-width:840px; gap:4px; padding:0 4px 10px; }
   .card { display:flex; border:1px solid #222; background:#000; min-height:86px; }
@@ -43,6 +46,7 @@ HTML = r"""<!DOCTYPE html>
 </style>
 </head>
 <body>
+<div id="fi">加權指數盤後外資買賣超：載入中…</div>
 <header><span>全球指數與台股即時走勢（每 15 秒更新）</span><span id="time">----/--/-- --:--:--</span></header>
 <div id="grid"></div>
 <script>
@@ -118,6 +122,23 @@ async function refresh() {
 }
 refresh();
 setInterval(refresh, 15000);
+
+async function loadForeign() {
+  const el = document.getElementById("fi");
+  try {
+    const d = await (await fetch("/.netlify/functions/foreign")).json();
+    if (d.error) throw new Error(d.error);
+    const v = d.foreign / 1e8;
+    const cls = v > 0 ? "up" : v < 0 ? "down" : "";
+    const label = v > 0 ? "買超" : v < 0 ? "賣超" : "持平";
+    const day = String(d.date).replace(/(\d{4})(\d{2})(\d{2})/, "$1/$2/$3");
+    el.innerHTML = `加權指數盤後外資買賣超 <small>${day}</small>　<span class="${cls}">${label} ${Math.abs(v).toFixed(2)} 億元</span>`;
+  } catch (e) {
+    el.textContent = "加權指數盤後外資買賣超：暫無資料";
+  }
+}
+loadForeign();
+setInterval(loadForeign, 300000);
 </script>
 </body>
 </html>
