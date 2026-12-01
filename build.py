@@ -18,7 +18,7 @@ HTML = r"""<!DOCTYPE html>
   :root { --up:#ff4b3e; --down:#22c55e; --flat:#bbb; }
   * { box-sizing: border-box; }
   body { margin:0; background:#000; color:#fff; font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif; }
-  #fi { position:sticky; left:0; width:100vw; padding:8px 12px; font-size:15px; font-weight:600; background:#111; border-bottom:1px solid #222; }
+  #fi { position:sticky; left:0; width:max-content; min-width:100vw; white-space:nowrap; padding:8px 12px; font-size:15px; font-weight:600; background:#111; border-bottom:1px solid #222; }
   #fi small { color:#999; font-weight:400; }
   #fi .up { color:#ff4b3e; } #fi .down { color:#22c55e; }
   header { position:sticky; left:0; width:100vw; padding:10px 12px; display:flex; justify-content:space-between; font-size:13px; color:#999; }
@@ -46,7 +46,7 @@ HTML = r"""<!DOCTYPE html>
 </style>
 </head>
 <body>
-<div id="fi">買賣超：載入中…</div>
+<div id="fi">買賣超、融資：載入中…</div>
 <header><span>全球指數與台股即時走勢（每 15 秒更新）</span><span id="time">----/--/-- --:--:--</span></header>
 <div id="grid"></div>
 <script>
@@ -127,15 +127,21 @@ async function loadForeign() {
   const el = document.getElementById("fi");
   try {
     const d = await (await fetch("/.netlify/functions/foreign")).json();
-    if (d.error) throw new Error(d.error);
-    const day = String(d.date).replace(/(\d{4})(\d{2})(\d{2})/, "$2/$3");
+    const md = s => String(s).replace(/(\d{4})(\d{2})(\d{2})/, "$2/$3");
     const f = (name, n) => {
       const v = n / 1e8, cls = v > 0 ? "up" : v < 0 ? "down" : "";
       return `${name}<span class="${cls}">${v.toFixed(2)}</span>`;
     };
-    el.innerHTML = `買賣超 ${day}　${f("外資", d.foreign)}　${f("投信", d.trust)}　${f("自營", d.dealer)}`;
+    const parts = [];
+    if (d.inst) parts.push(`買賣超 ${md(d.inst.date)}　${f("外資", d.inst.foreign)}　${f("投信", d.inst.trust)}　${f("自營", d.inst.dealer)}`);
+    if (d.margin) {
+      const m = d.margin, tag = d.inst && d.inst.date !== m.date ? `<small>(${md(m.date)})</small>` : "";
+      parts.push(`融資餘額${(m.balance / 1e8).toFixed(2)}　${f("融資增減", m.change)}${tag}`);
+    }
+    if (!parts.length) throw new Error("no data");
+    el.innerHTML = parts.join("　");
   } catch (e) {
-    el.textContent = "買賣超：暫無資料";
+    el.textContent = "買賣超、融資：暫無資料";
   }
 }
 loadForeign();
